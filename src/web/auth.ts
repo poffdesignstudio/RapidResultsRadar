@@ -4,7 +4,7 @@
  * Next.js middleware.
  */
 export const SESSION_COOKIE = 'rr_session'
-const DAYS = 30
+const DAYS = 3650 // ~10 years: the user stays logged in until they log out on purpose.
 
 const secret = () => process.env.SESSION_SECRET || process.env.ADMIN_PASSWORD || ''
 
@@ -28,6 +28,19 @@ export async function validSession(value: string | undefined): Promise<boolean> 
   let diff = 0
   for (let i = 0; i < sig.length; i++) diff |= sig.charCodeAt(i) ^ expected.charCodeAt(i)
   return diff === 0
+}
+
+/**
+ * Sliding renewal for middleware: when the presented token is valid but more than about a day
+ * old (remaining life under DAYS - 1 days), hand back a fresh full-length session so the caller
+ * can re-issue the cookie. This also converts every pre-existing 30-day token on its next visit.
+ * Returns null when the token is still fresh enough or is invalid.
+ */
+export async function renewedSession(value: string | undefined): Promise<{ value: string; maxAge: number } | null> {
+  if (!value || !(await validSession(value))) return null
+  const exp = Number(value.split('.')[0])
+  if (exp - Date.now() > (DAYS - 1) * 86400000) return null
+  return makeSession()
 }
 
 /** Constant-time password check. */
