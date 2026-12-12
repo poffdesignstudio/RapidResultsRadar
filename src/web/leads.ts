@@ -58,8 +58,13 @@ export async function leftOutForSearch(searchId: number): Promise<{ lead_id: str
             FROM search_leads WHERE search_id=$1 AND excluded IS NOT NULL ORDER BY excluded, 2`, [searchId])
 }
 
-export async function allLeads(): Promise<LeadRow[]> {
-  const rows = await q<{ data: LeadRow }>(`SELECT data FROM leads ORDER BY updated_at DESC LIMIT 10000`)
+/** All leads, newest first. The page passes no argument and keeps the 10,000-row
+ *  working cap; exports pass `null` for no cap at all. */
+export async function allLeads(limit: number | null = 10000): Promise<LeadRow[]> {
+  const rows = await q<{ data: LeadRow }>(
+    limit === null
+      ? `SELECT data FROM leads ORDER BY updated_at DESC`
+      : `SELECT data FROM leads ORDER BY updated_at DESC LIMIT ${Math.max(0, Math.floor(limit))}`)
   return rows.map((r) => r.data)
 }
 

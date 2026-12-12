@@ -17,3 +17,21 @@ export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response
 
 export const csvResponse = (text: string, fileName: string) =>
   new Response(text, { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${fileName}"` } })
+
+/** Streams CSV chunks as they are produced, so exports have no practical size limit. */
+export const csvStreamResponse = (chunks: Iterable<string>, fileName: string) => {
+  const encoder = new TextEncoder()
+  const iterator = chunks[Symbol.iterator]()
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      // Encode a few chunks per pull so the stream stays ahead of the network.
+      for (let sent = 0; sent < 8; sent++) {
+        const next = iterator.next()
+        if (next.done) { controller.close(); return }
+        controller.enqueue(encoder.encode(next.value))
+      }
+    },
+    cancel() { iterator.return?.() },
+  })
+  return new Response(stream, { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${fileName}"` } })
+}

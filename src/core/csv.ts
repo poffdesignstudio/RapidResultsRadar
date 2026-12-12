@@ -39,3 +39,15 @@ export function toCsv(columns: readonly string[], rows: Record<string, unknown>[
   const lines = [columns.map(esc).join(','), ...rows.map((r) => columns.map((c) => esc(r[c])).join(','))]
   return '﻿' + lines.join('\r\n') + '\r\n'
 }
+
+/**
+ * The same CSV as toCsv, yielded in chunks (header first, then rows in blocks)
+ * so a download of any size can be streamed instead of buffered whole —
+ * a single buffered response hits the host's response-size cap on big exports.
+ */
+export function* csvChunks(columns: readonly string[], rows: Record<string, unknown>[], rowsPerChunk = 200): Generator<string> {
+  yield '﻿' + columns.map(esc).join(',') + '\r\n'
+  for (let i = 0; i < rows.length; i += rowsPerChunk) {
+    yield rows.slice(i, i + rowsPerChunk).map((r) => columns.map((c) => esc(r[c])).join(',')).join('\r\n') + '\r\n'
+  }
+}
