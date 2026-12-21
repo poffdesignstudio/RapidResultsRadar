@@ -1,6 +1,6 @@
 'use client'
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 
 const LINKS: [string, string][] = [
   ['/', 'SEARCH'],
@@ -16,17 +16,11 @@ const isActive = (href: string, path: string) =>
 
 /**
  * The app shell: a fixed black sidebar on the left (logo on top, the section nav
- * under it) and a content region on the right that scrolls on its own, with Log out
- * pinned to its top right corner. The login page gets no shell.
+ * under it) and a content region on the right that scrolls on its own.
+ * No login anywhere (John, Dec 20, 2026): the site is open.
  */
 export function Nav({ children }: { children: React.ReactNode }) {
   const path = usePathname()
-  const router = useRouter()
-  if (path === '/login') return <main>{children}</main>
-  const logout = async () => {
-    await fetch('/api/logout', { method: 'POST' })
-    router.push('/login')
-  }
   return (
     <div className="shell">
       <aside className="sidebar">
@@ -40,9 +34,6 @@ export function Nav({ children }: { children: React.ReactNode }) {
         </nav>
       </aside>
       <div className="content">
-        <div className="contentbar">
-          <button className="ghost" onClick={logout}>Log out</button>
-        </div>
         <main>{children}</main>
       </div>
     </div>
